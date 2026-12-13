@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
 <meta name="theme-color" content="#0f0f0f" />
-<title>YT Studio Mobile</title>
+<title>YT Studio Mobile v5</title>
 <style>
 :root{--bg:#0f0f0f;--card:#181818;--c2:#212121;--bd:#2e2e2e;--tx:#f1f1f1;--mu:#aaa;--bl:#3ea6ff;--rd:#f03;--gn:#2ba640;--am:#f59e0b}
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
@@ -12,6 +12,7 @@ body{background:var(--bg);color:var(--tx);padding-bottom:70px}
 header{position:sticky;top:0;z-index:50;background:#161616;border-bottom:1px solid var(--bd);padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .brand{display:flex;align-items:center;gap:7px;font-weight:700;font-size:15px}
 .badge-yt{background:var(--rd);color:#fff;padding:2px 7px;border-radius:6px;font-size:12px}
+.ver{background:var(--c2);color:var(--bl);padding:2px 6px;border-radius:6px;font-size:11px;border:1px solid var(--bd)}
 .btn{border:none;border-radius:18px;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
 .btn-bl{background:var(--bl);color:#0f0f0f}.btn-dk{background:var(--c2);color:var(--tx);border:1px solid var(--bd)}.btn-gn{background:var(--gn);color:#fff}
 .wrap{padding:10px;max-width:700px;margin:0 auto}
@@ -35,7 +36,7 @@ select{font-weight:600}textarea{min-height:85px;font-family:monospace;font-size:
 </head>
 <body>
 <header>
-  <div class="brand"><span class="badge-yt">▶</span> Studio Mobile</div>
+  <div class="brand"><span class="badge-yt">▶</span> Studio <span class="ver">v5</span></div>
   <div class="row">
     <a class="btn btn-bl" href="https://accounts.google.com/o/oauth2/v2/auth?client_id=1038495306188-vrgd5ndrsjockcqqj9qi77c06phh4mn8.apps.googleusercontent.com&redirect_uri=https%3A%2F%2Fsarsvatigamezone-cpu.github.io%2Fyt-studio-mobile%2F&response_type=token&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube.upload%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube.readonly&prompt=select_account&include_granted_scopes=true">+ Add Channel</a>
     <button class="btn btn-dk" onclick="syncChannel()">Sync YT</button>
@@ -81,7 +82,7 @@ select{font-weight:600}textarea{min-height:85px;font-family:monospace;font-size:
       <div id="trendResult" style="margin-top:10px;font-size:13px;color:var(--mu)"></div>
     </div>
   </div>
-  <div class="box"><div class="log" id="logBox">Ready. Tap "+ Add Channel" to start.</div></div>
+  <div class="box"><div class="log" id="logBox">Ready (v5). Tap "+ Add Channel" to start.</div></div>
 </div>
 <script>
 const CID="1038495306188-vrgd5ndrsjockcqqj9qi77c06phh4mn8.apps.googleusercontent.com",RED="https://sarsvatigamezone-cpu.github.io/yt-studio-mobile/",SCP="https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.readonly",SLOTS=[8,14,20];
@@ -147,6 +148,24 @@ function applySeoPack(){
 function renderPend(){
   document.getElementById("pendingList").innerHTML=pend.map((v,i)=>`<div class="vc"><div class="vt">${v.tu?`<img class="th" src="${v.tu}"/>`:'<div class="th"></div>'}<div class="vi"><div class="ttl">${esc(v.t)}</div><span class="bg bd">PENDING</span><span style="font-size:11px;color:var(--mu)">${esc(v.fn)}</span><div class="meta">Tags: ${v.tg.length} • Thumb: ${v.tb?"Ready ✅":"..."}</div></div></div><div class="pw" id="pw_${v.uid}"><div class="pb" id="pb_${v.uid}"></div></div><div class="row"><button class="btn btn-gn" onclick="up(${i},1)">⚡ Auto-Schedule</button><button class="btn btn-dk" onclick="up(${i},0)">Unlisted</button>${v.pc?`<button class="btn btn-dk" onclick="navigator.clipboard.writeText(pend[${i}].pc);log('Comment copied!')">Copy Comment</button>`:""}</div></div>`).join("")
 }
+function initResumable(url,meta,file){
+  return new Promise((res,rej)=>{
+    const x=new XMLHttpRequest();
+    x.open("POST",url,true);
+    x.setRequestHeader("Authorization","Bearer "+tok);
+    x.setRequestHeader("Content-Type","application/json; charset=UTF-8");
+    x.setRequestHeader("X-Upload-Content-Length",String(file.size));
+    x.setRequestHeader("X-Upload-Content-Type",file.type||"video/mp4");
+    x.onload=()=>{
+      if(x.status>=200&&x.status<300){
+        const l=x.getResponseHeader("Location")||x.getResponseHeader("location");
+        l?res(l):rej(new Error("No Location. URL="+x.responseURL+" H="+x.getAllResponseHeaders()));
+      }else rej(new Error(`HTTP ${x.status} (${x.responseURL}): ${x.responseText.slice(0,120)}`));
+    };
+    x.onerror=()=>rej(new Error("CORS/Net err on "+url));
+    x.send(meta);
+  });
+}
 async function up(i,sch){
   if(!tok){connectChannel();return}
   const it=pend[i],sl=sch?nextSlot():null;if(sch&&!sl){log("Sync first!");return}
@@ -154,17 +173,13 @@ async function up(i,sch){
   try{
     log(`Uploading ${it.fn}${sl?" -> "+sl.l:""}...`);
     const meta=JSON.stringify({snippet:{title:it.t.slice(0,100),description:it.d,tags:it.tg,categoryId:"22"},status:sch?{privacyStatus:"private",publishAt:sl.u,selfDeclaredMadeForKids:false}:{privacyStatus:"unlisted",selfDeclaredMadeForKids:false}});
-    const loc=await new Promise((res,rej)=>{
-      const x1=new XMLHttpRequest();
-      x1.open("POST","[https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status](https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status)",true);
-      x1.setRequestHeader("Authorization","Bearer "+tok);
-      x1.setRequestHeader("Content-Type","application/json; charset=UTF-8");
-      x1.setRequestHeader("X-Upload-Content-Length",String(it.f.size));
-      x1.setRequestHeader("X-Upload-Content-Type",it.f.type||"video/mp4");
-      x1.onload=()=>{if(x1.status>=200&&x1.status<300){const l=x1.getResponseHeader("Location")||x1.getResponseHeader("location");l?res(l):rej(new Error("No Location header. Headers: "+x1.getAllResponseHeaders()))}else rej(new Error(`Step1 HTTP ${x1.status}: ${x1.responseText}`))};
-      x1.onerror=()=>rej(new Error("Step1 CORS/Net err"));
-      x1.send(meta);
-    });
+    let loc;
+    try{
+      loc=await initResumable("[https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status](https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status)",meta,it.f);
+    }catch(e1){
+      log("Retry alt endpoint: "+e1.message);
+      loc=await initResumable("[https://youtube.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status](https://youtube.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status)",meta,it.f);
+    }
     const vd=await new Promise((res,rej)=>{
       const x2=new XMLHttpRequest();
       x2.open("PUT",loc,true);
