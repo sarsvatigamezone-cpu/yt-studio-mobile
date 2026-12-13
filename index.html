@@ -1,111 +1,176 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f0f0f" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <title>YT Studio — Network Manager</title>
-  <style>
-    :root {
-      --bg: #0f0f0f; --card: #181818; --card2: #212121; --border: #2e2e2e;
-      --text: #f1f1f1; --muted: #aaaaaa; --blue: #3ea6ff; --red: #ff0033;
-      --green: #2ba640; --amber: #f59e0b;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 80px; }
-    header {
-      position: sticky; top: 0; z-index: 50; background: #161616;
-      border-bottom: 1px solid var(--border); padding: 12px 14px;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; }
-    .brand-badge { background: var(--red); color: #fff; padding: 3px 7px; border-radius: 6px; font-size: 12px; }
-    .btn {
-      border: none; border-radius: 20px; padding: 9px 14px; font-size: 13px;
-      font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
-    }
-    .btn-blue { background: var(--blue); color: #0f0f0f; }
-    .btn-dark { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
-    .btn-green { background: var(--green); color: #fff; }
-    .btn-sm { padding: 6px 10px; font-size: 12px; }
-    .container { padding: 12px; max-width: 720px; margin: 0 auto; }
-    .channel-bar {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;
-    }
-    .stats-row { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; }
-    .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
-    .tab {
-      background: var(--card2); color: var(--muted); border: 1px solid var(--border);
-      padding: 7px 12px; border-radius: 18px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer;
-    }
-    .tab.active { background: var(--text); color: var(--bg); border-color: var(--text); }
-    .panel {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px; margin-bottom: 12px;
-    }
-    .panel h3 { font-size: 14px; margin-bottom: 10px; color: var(--text); }
-    textarea, input[type="text"], select {
-      width: 100%; background: #101010; color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 10px; font-size: 13px; margin-bottom: 8px;
-    }
-    select { margin-bottom: 0; font-weight: 600; }
-    textarea { min-height: 95px; font-family: monospace; font-size: 12px; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .chk { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--blue); margin: 6px 0 10px; }
-    .video-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;
-    }
-    .v-top { display: flex; gap: 10px; }
-    .v-thumb {
-      width: 58px; height: 96px; border-radius: 8px; object-fit: cover;
-      background: #000; border: 1px solid var(--border); flex-shrink: 0;
-    }
-    .v-info { flex: 1; min-width: 0; }
-    .v-title { font-size: 14px; font-weight: 600; line-height: 1.3; margin-bottom: 5px; word-break: break-word; }
-    .badge {
-      display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
-      border-radius: 6px; margin-right: 6px;
-    }
-    .b-sched { background: rgba(245,158,11,0.18); color: var(--amber); }
-    .b-pub { background: rgba(43,166,64,0.2); color: #4ade80; }
-    .b-pend { background: rgba(62,166,255,0.2); color: var(--blue); }
-    .b-priv { background: rgba(170,170,170,0.18); color: var(--muted); }
-    .v-meta { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
-    .progress-wrap { background: #262626; height: 6px; border-radius: 4px; overflow: hidden; display: none; }
-    .progress-bar { background: var(--blue); height: 100%; width: 0%; transition: width 0.2s; }
-    .log-box {
-      background: #090909; border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px; font-family: monospace; font-size: 11px; color: #b5b5b5;
-      max-height: 150px; overflow-y: auto; line-height: 1.45;
-    }
-    .hidden { display: none !important; }
-    .trend-score { font-size: 20px; font-weight: 800; color: var(--blue); }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<meta name="theme-color" content="#0f0f0f" />
+<title>YT Studio Mobile</title>
+<style>
+:root{--bg:#0f0f0f;--card:#181818;--c2:#212121;--bd:#2e2e2e;--tx:#f1f1f1;--mu:#aaa;--bl:#3ea6ff;--rd:#f03;--gn:#2ba640;--am:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background:var(--bg);color:var(--tx);padding-bottom:70px}
+header{position:sticky;top:0;z-index:50;background:#161616;border-bottom:1px solid var(--bd);padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:7px;font-weight:700;font-size:15px}
+.badge-yt{background:var(--rd);color:#fff;padding:2px 7px;border-radius:6px;font-size:12px}
+.btn{border:none;border-radius:18px;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+.btn-bl{background:var(--bl);color:#0f0f0f}.btn-dk{background:var(--c2);color:var(--tx);border:1px solid var(--bd)}.btn-gn{background:var(--gn);color:#fff}
+.wrap{padding:10px;max-width:700px;margin:0 auto}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:11px;margin-bottom:10px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.tab{background:var(--c2);color:var(--mu);border:1px solid var(--bd);padding:6px 11px;border-radius:16px;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
+.tab.active{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+textarea,input[type=text],select{width:100%;background:#101010;color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px;font-size:13px;margin-bottom:8px}
+select{font-weight:600}textarea{min-height:85px;font-family:monospace;font-size:11px}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.chk{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--bl);margin:6px 0 9px}
+.vc{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:9px;display:flex;flex-direction:column;gap:7px}
+.vt{display:flex;gap:9px}.th{width:54px;height:90px;border-radius:7px;object-fit:cover;background:#000;border:1px solid var(--bd);flex-shrink:0}
+.vi{flex:1;min-width:0}.ttl{font-size:13px;font-weight:600;line-height:1.3;margin-bottom:4px;word-break:break-word}
+.bg{display:inline-block;font-size:10px;font-weight:700;padding:2px 6px;border-radius:5px;margin-right:5px}
+.bs{background:rgba(245,158,11,.2);color:var(--am)}.bp{background:rgba(43,166,64,.2);color:#4ade80}.bd{background:rgba(62,166,255,.2);color:var(--bl)}.bv{background:rgba(170,170,170,.2);color:var(--mu)}
+.meta{font-size:11px;color:var(--mu);margin-top:3px}.pw{background:#262626;height:6px;border-radius:4px;overflow:hidden;display:none}.pb{background:var(--bl);height:100%;width:0%}
+.log{background:#090909;border:1px solid var(--bd);border-radius:8px;padding:8px;font-family:monospace;font-size:11px;color:#bbb;max-height:130px;overflow-y:auto;line-height:1.4}
+.hidden{display:none!important}
+</style>
 </head>
 <body>
-
 <header>
-  <div class="brand"><span class="brand-badge">▶</span> Studio Mobile</div>
+  <div class="brand"><span class="badge-yt">▶</span> Studio Mobile</div>
   <div class="row">
-    <a class="btn btn-blue btn-sm" href="https://accounts.google.com/o/oauth2/v2/auth?client_id=1038495306188-vrgd5ndrsjockcqqj9qi77c06phh4mn8.apps.googleusercontent.com&redirect_uri=https%3A%2F%2Fsarsvatigamezone-cpu.github.io%2Fyt-studio-mobile%2F&response_type=token&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube.upload%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube.readonly&prompt=select_account&include_granted_scopes=true">+ Add Channel</a>
-    <button class="btn btn-dark btn-sm" onclick="syncChannel()">Sync YT</button>
+    <a class="btn btn-bl" href="https://accounts.google.com/o/oauth2/v2/auth?client_id=1038495306188-vrgd5ndrsjockcqqj9qi77c06phh4mn8.apps.googleusercontent.com&redirect_uri=https%3A%2F%2Fsarsvatigamezone-cpu.github.io%2Fyt-studio-mobile%2F&response_type=token&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube.upload%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube.readonly&prompt=select_account&include_granted_scopes=true">+ Add Channel</a>
+    <button class="btn btn-dk" onclick="syncChannel()">Sync YT</button>
   </div>
 </header>
-
-<div class="container">
-  <div class="channel-bar">
-    <select id="channelSelect" onchange="switchChannel(this.value)">
-      <option value="">-- No Channel Connected --</option>
-    </select>
-    <div class="row" style="justify-content:space-between;">
-      <span class="stats-row" id="chStats">Tap "+ Add Channel" to connect your channels.</span>
-      <span id="nextSlotBadge" style="font-size:11px;color:var(--amber);font-weight:700;">Next Slot: --</span>
+<div class="wrap">
+  <div class="box">
+    <select id="channelSelect" onchange="switchChannel(this.value)"><option value="">-- No Channel Connected --</option></select>
+    <div class="row" style="justify-content:space-between;font-size:12px;color:var(--mu)">
+      <span id="chStats">Tap "+ Add Channel" to connect your channels.</span>
+      <span id="nextSlotBadge" style="color:var(--am);font-weight:700">Next Slot: --</span>
     </div>
   </div>
-
   <div class="tabs">
-    <button class="tab active" onclick="setSection('upload', this)">Upload &amp; SEO</button>
-    
+    <button class="tab active" onclick="setSec('upload',this)">Upload &amp; SEO</button>
+    <button class="tab" onclick="setSec('videos',this)">Channel Videos</button>
+    <button class="tab" onclick="setSec('trend',this)">15-Day Trend (0-100)</button>
+  </div>
+  <div id="sec-upload">
+    <div class="box">
+      <input type="file" id="fileInput" accept="video/mp4,video/*" multiple style="display:none" onchange="handleFiles(this.files)" />
+      <div class="row"><button class="btn btn-dk" onclick="document.getElementById('fileInput').click()">📁 Pick MP4 Videos</button><span id="fileCount" style="font-size:12px;color:var(--mu)">0 selected</span></div>
+      <label class="chk"><input type="checkbox" id="autoThumbChk" checked /> Auto-extract LAST FRAME as Thumbnail</label>
+      <textarea id="jsonInput" placeholder="Paste Gemini Chat SEO Pack (JSON) here..."></textarea>
+      <div class="row"><button class="btn btn-bl" onclick="applySeoPack()">Apply SEO Pack</button><button class="btn btn-dk" onclick="document.getElementById('jsonInput').value=''">Clear</button></div>
+    </div>
+    <div id="pendingList"></div>
+  </div>
+  <div id="sec-videos" class="hidden">
+    <div class="tabs">
+      <button class="tab active" onclick="setF('ALL',this)">ALL</button>
+      <button class="tab" onclick="setF('SCHEDULED',this)">SCHEDULED</button>
+      <button class="tab" onclick="setF('PUBLIC',this)">PUBLIC</button>
+      <button class="tab" onclick="setF('UNLISTED',this)">UNLISTED</button>
+      <button class="tab" onclick="setF('PRIVATE',this)">PRIVATE</button>
+    </div>
+    <div id="ytList"></div>
+  </div>
+  <div id="sec-trend" class="hidden">
+    <div class="box">
+      <input type="text" id="trendQuery" placeholder="Topic (e.g. Kailash Parvat, Shri Krishna)..." />
+      <button class="btn btn-bl" onclick="checkTrend()">Check 15-Day Trend</button>
+      <div id="trendResult" style="margin-top:10px;font-size:13px;color:var(--mu)"></div>
+    </div>
+  </div>
+  <div class="box"><div class="log" id="logBox">Ready. Tap "+ Add Channel" to start.</div></div>
+</div>
+<script>
+const CID="1038495306188-vrgd5ndrsjockcqqj9qi77c06phh4mn8.apps.googleusercontent.com",RED="https://sarsvatigamezone-cpu.github.io/yt-studio-mobile/",SCP="https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.readonly",SLOTS=[8,14,20];
+let chs={},act="",tok=null,ytV=[],pend=[],flt="ALL";
+const log=m=>{const b=document.getElementById("logBox");b.innerHTML+=`<div>[${new Date().toTimeString().slice(0,8)}] ${m}</div>`;b.scrollTop=b.scrollHeight};
+window.onerror=(m,s,l)=>log("Err L"+l+": "+m);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const save=()=>{localStorage.setItem("yt_chs",JSON.stringify(chs));localStorage.setItem("yt_act",act)};
+const renderDD=()=>{const s=document.getElementById("channelSelect"),ids=Object.keys(chs);s.innerHTML=ids.length?ids.map(i=>`<option value="${i}" ${i===act?"selected":""}>${esc(chs[i].t)}${Date.now()>=chs[i].e?" (Expired)":""}</option>`).join(""):'<option value="">-- No Channel Connected --</option>'};
+window.onload=async()=>{
+  try{chs=JSON.parse(localStorage.getItem("yt_chs")||"{}")}catch(e){chs={}}
+  act=localStorage.getItem("yt_act")||"";
+  if(location.hash.includes("access_token=")){
+    const p=new URLSearchParams(location.hash.slice(1)),tk=p.get("access_token"),ex=Number(p.get("expires_in")||3600);
+    history.replaceState(null,"",location.pathname);
+    if(tk){tok=tk;try{const d=await api("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true");if(d.items&&d.items.length){const c=d.items[0];chs[c.id]={id:c.id,t:c.snippet.title,tk,e:Date.now()+Math.max(60,ex-60)*1000};act=c.id;save();renderDD();log("Connected: "+c.snippet.title);await syncChannel();return}}catch(e){log("Auth Err: "+e.message)}}
+  }
+  renderDD();
+  if(act&&chs[act]&&Date.now()<chs[act].e){tok=chs[act].tk;log("Restored "+chs[act].t);syncChannel()}
+};
+function switchChannel(id){if(!chs[id])return;act=id;save();if(Date.now()>=chs[id].e){tok=null;log(chs[id].t+" expired. Tap + Add Channel.");return}tok=chs[id].tk;syncChannel()}
+function connectChannel(){location.href="https://accounts.google.com/o/oauth2/v2/auth?client_id="+encodeURIComponent(CID)+"&redirect_uri="+encodeURIComponent(RED)+"&response_type=token&scope="+encodeURIComponent(SCP)+"&prompt=select_account&include_granted_scopes=true"}
+function setSec(n,b){["upload","videos","trend"].forEach(s=>document.getElementById("sec-"+s).classList.add("hidden"));document.getElementById("sec-"+n).classList.remove("hidden");b.parentElement.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));b.classList.add("active")}
+function setF(f,b){flt=f;b.parentElement.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));b.classList.add("active");renderYT()}
+async function api(u){const r=await fetch(u,{headers:{Authorization:"Bearer "+tok}});if(r.status===401){if(chs[act]){chs[act].e=0;save();renderDD()}tok=null;throw new Error("Expired. Tap + Add Channel.")}if(!r.ok)throw new Error(await r.text());return r.json()}
+const toIST=iso=>{if(!iso)return"";const d=new Date(new Date(iso).getTime()+330*60000),p=n=>String(n).padStart(2,"0");return`${d.getUTCFullYear()}-${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())} IST`};
+function nextSlot(){
+  const bk=new Set(ytV.filter(v=>v.st==="SCHEDULED"&&v.pAt).map(v=>toIST(v.pAt).slice(0,16))),now=new Date(Date.now()+345*60000),p=n=>String(n).padStart(2,"0");
+  for(let o=0;o<60;o++){const b=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+o)),ds=`${b.getUTCFullYear()}-${p(b.getUTCMonth()+1)}-${p(b.getUTCDate())}`;for(const h of SLOTS){const ms=Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),b.getUTCDate(),h,0,0),k=`${ds} ${p(h)}:00`;if(ms>now.getTime()&&!bk.has(k))return{l:k+" IST",u:new Date(ms-330*60000).toISOString()}}}return null
+}
+async function syncChannel(){
+  if(!tok){connectChannel();return}
+  try{
+    const cD=await api("https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&mine=true");
+    const c=cD.items[0];document.getElementById("chStats").textContent=`${Number(c.statistics.subscriberCount).toLocaleString()} subs • ${Number(c.statistics.viewCount).toLocaleString()} views • ${c.statistics.videoCount} vids`;
+    const pD=await api(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=${c.contentDetails.relatedPlaylists.uploads}`);
+    const ids=(pD.items||[]).map(i=>i.contentDetails.videoId);
+    if(!ids.length){ytV=[];renderYT();return}
+    const vD=await api(`https://www.googleapis.com/youtube/v3/videos?part=snippet,status,statistics&id=${ids.join(",")}`);
+    ytV=(vD.items||[]).map(v=>{const s=v.status.privacyStatus,p=v.status.publishAt||"";return{id:v.id,t:v.snippet.title,th:(v.snippet.thumbnails.medium||v.snippet.thumbnails.default||{}).url||"",st:(s==="private"&&p)?"SCHEDULED":s.toUpperCase(),pAt:p,pub:v.snippet.publishedAt,vw:Number(v.statistics.viewCount||0),lk:Number(v.statistics.likeCount||0)}});
+    const ns=nextSlot();document.getElementById("nextSlotBadge").textContent=ns?"Next Slot: "+ns.l:"Next Slot: --";log(`Synced ${ytV.length} vids. Next: ${ns?ns.l:"--"}`);renderYT()
+  }catch(e){log("Sync Err: "+e.message)}
+}
+function renderYT(){
+  const l=document.getElementById("ytList");let it=ytV.filter(v=>flt==="ALL"||v.st===flt);
+  it.sort((a,b)=>(a.st==="SCHEDULED"&&b.st==="SCHEDULED")?new Date(a.pAt)-new Date(b.pAt):(a.st==="SCHEDULED"?-1:b.st==="SCHEDULED"?1:new Date(b.pub)-new Date(a.pub)));
+  l.innerHTML=it.length?it.map(v=>`<div class="vc"><div class="vt"><img class="th" src="${v.th}"/><div class="vi"><div class="ttl">${esc(v.t)}</div><span class="bg ${v.st==="SCHEDULED"?"bs":v.st==="PUBLIC"?"bp":"bv"}">${v.st}</span><div class="meta">Views: ${v.vw.toLocaleString()} • Likes: ${v.lk.toLocaleString()}${v.st==="SCHEDULED"?" • "+toIST(v.pAt):""}</div></div></div><div class="row"><a class="btn btn-dk" href="https://youtube.com/shorts/${v.id}" target="_blank">YT ↗</a><a class="btn btn-dk" href="https://studio.youtube.com/video/${v.id}/edit" target="_blank">Studio ↗</a></div></div>`).join(""):'<div class="box" style="color:var(--mu);font-size:12px">No videos.</div>'
+}
+function handleFiles(fs){
+  pend=Array.from(fs).map((f,i)=>({uid:"p"+i+Date.now(),f,fn:f.name,t:f.name.replace(/\.[^.]+$/,""),d:"",tg:[],pc:"",tb:null,tu:""}));
+  document.getElementById("fileCount").textContent=pend.length+" selected";
+  if(document.getElementById("autoThumbChk").checked)pend.forEach(extFrame);renderPend()
+}
+function extFrame(it){
+  const v=document.createElement("video");v.muted=true;v.playsInline=true;v.preload="metadata";const u=URL.createObjectURL(it.f);v.src=u;
+  v.onloadedmetadata=()=>{v.currentTime=Math.max(0,(v.duration||1)-.15)};
+  v.onseeked=()=>{const c=document.createElement("canvas");c.width=v.videoWidth||720;c.height=v.videoHeight||1280;c.getContext("2d").drawImage(v,0,0,c.width,c.height);c.toBlob(b=>{it.tb=b;it.tu=URL.createObjectURL(b);URL.revokeObjectURL(u);renderPend()},"image/jpeg",.92)}
+}
+function applySeoPack(){
+  let r=document.getElementById("jsonInput").value.trim().replace(/^```json\s*/i,"").replace(/^```\s*/i,"").replace(/```$/i,"").trim();
+  try{let p=JSON.parse(r);if(!Array.isArray(p))p=[p];let m=0;pend.forEach((pv,i)=>{const x=p.find(o=>o.filename&&o.filename.toLowerCase()===pv.fn.toLowerCase())||(p.length===pend.length?p[i]:null);if(x){if(x.title)pv.t=x.title;if(x.description)pv.d=x.description;if(Array.isArray(x.tags))pv.tg=x.tags;if(x.pinned_comment)pv.pc=x.pinned_comment;m++}});log(`SEO applied to ${m}/${pend.length}`);renderPend()}catch(e){alert("Invalid JSON: "+e.message)}
+}
+function renderPend(){
+  document.getElementById("pendingList").innerHTML=pend.map((v,i)=>`<div class="vc"><div class="vt">${v.tu?`<img class="th" src="${v.tu}"/>`:'<div class="th"></div>'}<div class="vi"><div class="ttl">${esc(v.t)}</div><span class="bg bd">PENDING</span><span style="font-size:11px;color:var(--mu)">${esc(v.fn)}</span><div class="meta">Tags: ${v.tg.length} • Thumb: ${v.tb?"Ready ✅":"..."}</div></div></div><div class="pw" id="pw_${v.uid}"><div class="pb" id="pb_${v.uid}"></div></div><div class="row"><button class="btn btn-gn" onclick="up(${i},1)">⚡ Auto-Schedule</button><button class="btn btn-dk" onclick="up(${i},0)">Unlisted</button>${v.pc?`<button class="btn btn-dk" onclick="navigator.clipboard.writeText(pend[${i}].pc);log('Comment copied!')">Copy Comment</button>`:""}</div></div>`).join("")
+}
+async function up(i,sch){
+  if(!tok){connectChannel();return}
+  const it=pend[i],sl=sch?nextSlot():null;if(sch&&!sl){log("Sync first!");return}
+  document.getElementById("pw_"+it.uid).style.display="block";
+  try{
+    log(`Uploading ${it.fn}${sl?" -> "+sl.l:""}...`);
+    const ir=await fetch("[https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status](https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status)",{method:"POST",headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json; charset=UTF-8","X-Upload-Content-Length":it.f.size,"X-Upload-Content-Type":it.f.type||"video/mp4"},body:JSON.stringify({snippet:{title:it.t.slice(0,100),description:it.d,tags:it.tg,categoryId:"22"},status:sch?{privacyStatus:"private",publishAt:sl.u,selfDeclaredMadeForKids:false}:{privacyStatus:"unlisted",selfDeclaredMadeForKids:false}})});
+    if(!ir.ok)throw new Error(await ir.text());
+    const vd=await new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open("PUT",ir.headers.get("Location"),true);x.upload.onprogress=e=>{if(e.lengthComputable)document.getElementById("pb_"+it.uid).style.width=Math.round(e.loaded/e.total*100)+"%"};x.onload=()=>x.status<300?res(JSON.parse(x.responseText)):rej(new Error(x.responseText));x.onerror=()=>rej(new Error("Upload failed"));x.send(it.f)});
+    log("Uploaded ID: "+vd.id);
+    if(it.tb&&document.getElementById("autoThumbChk").checked){const tr=await fetch(`[https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=$](https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=$){vd.id}`,{method:"POST",headers:{Authorization:"Bearer "+tok,"Content-Type":"image/jpeg"},body:it.tb});log(tr.ok?"Thumb applied ✅":"Thumb skipped")}
+    pend.splice(i,1);renderPend();await syncChannel()
+  }catch(e){log("Upload Err: "+e.message)}
+}
+async function checkTrend(){
+  if(!tok){connectChannel();return}
+  const q=document.getElementById("trendQuery").value.trim(),o=document.getElementById("trendResult");if(!q)return;o.textContent="Checking...";
+  try{
+    const af=new Date(Date.now()-15*86400000).toISOString(),sD=await api(`[https://www.googleapis.com/youtube/v3/search?part=id&type=video&regionCode=IN&order=viewCount&publishedAfter=$](https://www.googleapis.com/youtube/v3/search?part=id&type=video&regionCode=IN&order=viewCount&publishedAfter=$){encodeURIComponent(af)}&maxResults=10&q=${encodeURIComponent(q+" shorts")}`);
+    const ids=(sD.items||[]).map(i=>i.id.videoId).filter(Boolean);if(!ids.length){o.innerHTML='<b style="font-size:18px;color:var(--bl)">15 / 100</b><br>Low recent volume.';return}
+    const vD=await api(`[https://www.googleapis.com/youtube/v3/videos?part=statistics&id=$](https://www.googleapis.com/youtube/v3/videos?part=statistics&id=$){ids.join(",")}`),vw=(vD.items||[]).map(v=>Number(v.statistics.viewCount||0)),mx=Math.max(...vw,0),av=vw.reduce((a,b)=>a+b,0)/vw.length;
+    o.innerHTML=`<b style="font-size:20px;color:var(--bl)">${Math.min(100,Math.round(Math.log10(Math.max(10,av))*14+(mx>100000?15:0)))} / 100</b><br>Top: ${mx.toLocaleString()} views • Avg: ${Math.round(av).toLocaleString()} views`
+  }catch(e){o.textContent="Err: "+e.message}
+}
+</script>
+</body>
+</html>
