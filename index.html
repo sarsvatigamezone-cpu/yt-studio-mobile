@@ -153,9 +153,27 @@ async function up(i,sch){
   document.getElementById("pw_"+it.uid).style.display="block";
   try{
     log(`Uploading ${it.fn}${sl?" -> "+sl.l:""}...`);
-    const metaBlob=new Blob([JSON.stringify({snippet:{title:it.t.slice(0,100),description:it.d,tags:it.tg,categoryId:"22"},status:sch?{privacyStatus:"private",publishAt:sl.u,selfDeclaredMadeForKids:false}:{privacyStatus:"unlisted",selfDeclaredMadeForKids:false}})],{type:"application/json"});
-    const fd=new FormData();fd.append("snippet",metaBlob,"metadata.json");fd.append("file",it.f);
-    const vd=await new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open("POST","[https://www.googleapis.com/upload/youtube/v3/videos?part=snippet,status](https://www.googleapis.com/upload/youtube/v3/videos?part=snippet,status)",true);x.setRequestHeader("Authorization","Bearer "+tok);x.upload.onprogress=e=>{if(e.lengthComputable)document.getElementById("pb_"+it.uid).style.width=Math.round(e.loaded/e.total*100)+"%"};x.onload=()=>x.status<300?res(JSON.parse(x.responseText)):rej(new Error(`HTTP ${x.status}: ${x.responseText}`));x.onerror=()=>rej(new Error(`Network/CORS err (status ${x.status})`));x.send(fd)});
+    const meta=JSON.stringify({snippet:{title:it.t.slice(0,100),description:it.d,tags:it.tg,categoryId:"22"},status:sch?{privacyStatus:"private",publishAt:sl.u,selfDeclaredMadeForKids:false}:{privacyStatus:"unlisted",selfDeclaredMadeForKids:false}});
+    const loc=await new Promise((res,rej)=>{
+      const x1=new XMLHttpRequest();
+      x1.open("POST","[https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status](https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status)",true);
+      x1.setRequestHeader("Authorization","Bearer "+tok);
+      x1.setRequestHeader("Content-Type","application/json; charset=UTF-8");
+      x1.setRequestHeader("X-Upload-Content-Length",String(it.f.size));
+      x1.setRequestHeader("X-Upload-Content-Type",it.f.type||"video/mp4");
+      x1.onload=()=>{if(x1.status>=200&&x1.status<300){const l=x1.getResponseHeader("Location")||x1.getResponseHeader("location");l?res(l):rej(new Error("No Location header. Headers: "+x1.getAllResponseHeaders()))}else rej(new Error(`Step1 HTTP ${x1.status}: ${x1.responseText}`))};
+      x1.onerror=()=>rej(new Error("Step1 CORS/Net err"));
+      x1.send(meta);
+    });
+    const vd=await new Promise((res,rej)=>{
+      const x2=new XMLHttpRequest();
+      x2.open("PUT",loc,true);
+      x2.setRequestHeader("Content-Type",it.f.type||"video/mp4");
+      x2.upload.onprogress=e=>{if(e.lengthComputable)document.getElementById("pb_"+it.uid).style.width=Math.round(e.loaded/e.total*100)+"%"};
+      x2.onload=()=>x2.status<300?res(JSON.parse(x2.responseText)):rej(new Error(`Step2 HTTP ${x2.status}: ${x2.responseText}`));
+      x2.onerror=()=>rej(new Error("Step2 PUT err"));
+      x2.send(it.f);
+    });
     log("Uploaded ID: "+vd.id);
     if(it.tb&&document.getElementById("autoThumbChk").checked){const tr=await fetch(`[https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=$](https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=$){vd.id}`,{method:"POST",headers:{Authorization:"Bearer "+tok,"Content-Type":"image/jpeg"},body:it.tb});log(tr.ok?"Thumb applied ✅":"Thumb skipped")}
     pend.splice(i,1);renderPend();await syncChannel()
