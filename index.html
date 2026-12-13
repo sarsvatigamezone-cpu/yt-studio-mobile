@@ -46,10 +46,11 @@
       padding: 12px; margin-bottom: 12px;
     }
     .panel h3 { font-size: 14px; margin-bottom: 10px; color: var(--text); }
-    textarea, input[type="text"] {
+    textarea, input[type="text"], select {
       width: 100%; background: #101010; color: var(--text); border: 1px solid var(--border);
       border-radius: 8px; padding: 10px; font-size: 13px; margin-bottom: 8px;
     }
+    select { margin-bottom: 0; font-weight: 600; }
     textarea { min-height: 95px; font-family: monospace; font-size: 12px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .chk { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--blue); margin: 6px 0 10px; }
@@ -89,18 +90,20 @@
 <header>
   <div class="brand"><span class="brand-badge">▶</span> Studio Mobile</div>
   <div class="row">
-    <button class="btn btn-blue btn-sm" onclick="connectChannel()">Connect Channel</button>
+    <button class="btn btn-blue btn-sm" onclick="connectChannel()">+ Add Channel</button>
     <button class="btn btn-dark btn-sm" onclick="syncChannel()">Sync YT</button>
   </div>
 </header>
 
 <div class="container">
   <div class="channel-bar">
+    <select id="channelSelect" onchange="switchChannel(this.value)">
+      <option value="">-- No Channel Connected --</option>
+    </select>
     <div class="row" style="justify-content:space-between;">
-      <strong id="chName">Not Connected</strong>
-      <span id="nextSlotBadge" style="font-size:11px;color:var(--amber);">Next Slot: --</span>
+      <span class="stats-row" id="chStats">Tap "+ Add Channel" to connect your channels.</span>
+      <span id="nextSlotBadge" style="font-size:11px;color:var(--amber);font-weight:700;">Next Slot: --</span>
     </div>
-    <div class="stats-row" id="chStats">Tap "Connect Channel" to sign in with your YouTube Gmail.</div>
   </div>
 
   <div class="tabs">
@@ -154,7 +157,7 @@
 
   <div class="panel" style="margin-top:14px;">
     <h3>Activity Log</h3>
-    <div class="log-box" id="logBox">Ready. Tap "Connect Channel" to begin.</div>
+    <div class="log-box" id="logBox">Ready. Tap "+ Add Channel" to connect channels.</div>
   </div>
 </div>
 
@@ -163,6 +166,8 @@ const CLIENT_ID = "1038495306188-vrgd5ndrsjockcqqj9qi77c06phh4mn8.apps.googleuse
 const REDIRECT_URI = "https://sarsvatigamezone-cpu.github.io/yt-studio-mobile/";
 const SCOPES = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.readonly";
 
+let savedChannels = {};
+let activeChannelId = "";
 let accessToken = null;
 let ytVideos = [];
 let pendingVideos = [];
@@ -176,26 +181,87 @@ function log(msg) {
   box.scrollTop = box.scrollHeight;
 }
 
-window.onload = () => {
+function loadStore() {
+  try { savedChannels = JSON.parse(localStorage.getItem("yt_channels_v1") || "{}"); } catch { savedChannels = {}; }
+  activeChannelId = localStorage.getItem("yt_active_ch") || "";
+}
+
+function saveStore() {
+  localStorage.setItem("yt_channels_v1", JSON.stringify(savedChannels));
+  localStorage.setItem("yt_active_ch", activeChannelId);
+}
+
+function renderChannelDropdown() {
+  const sel = document.getElementById("channelSelect");
+  const ids = Object.keys(savedChannels);
+  if (!ids.length) {
+    sel.innerHTML = `<option value="">-- No Channel Connected --</option>`;
+    return;
+  }
+  sel.innerHTML = ids.map(id => {
+    const c = savedChannels[id];
+    const exp = Date.now() >= c.expiresAt ? " (Tap + Add to refresh)" : "";
+    return `<option value="${id}" ${id === activeChannelId ? "selected" : ""}>${escapeHtml(c.title)}${exp}</option>`;
+  }).join("");
+}
+
+window.onload = async () => {
+  loadStore();
   if (window.location.hash && window.location.hash.includes("access_token=")) {
     const params = new URLSearchParams(window.location.hash.substring(1));
     const tok = params.get("access_token");
+    const exp = Number(params.get("expires_in") || 3600);
+    history.replaceState(null, "", window.location.pathname);
     if (tok) {
       accessToken = tok;
-      sessionStorage.setItem("yt_access_token", tok);
-      history.replaceState(null, "", window.location.pathname);
-      log("Google Sign-In successful! Syncing channel...");
-      syncChannel();
-      return;
+      try {
+        const chData = await apiGet("https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&mine=true");
+        if (chData.items && chData.items.length) {
+          const ch = chData.items[0];
+          savedChannels[ch.id] = {
+            id: ch.id,
+            title: ch.snippet.title,
+            token: tok,
+            expiresAt: Date.now() + Math.max(60, exp - 60) * 1000
+          };
+          activeChannelId = ch.id;
+          saveStore();
+          renderChannelDropdown();
+          log(`Connected & saved: ${ch.snippet.title}`);
+          await syncChannel();
+          return;
+        }
+      } catch (e) { log("Auth Fetch Error: " + e.message); }
     }
   }
-  const saved = sessionStorage.getItem("yt_access_token");
-  if (saved) {
-    accessToken = saved;
-    log("Session restored. Syncing channel...");
-    syncChannel();
+  renderChannelDropdown();
+  if (activeChannelId && savedChannels[activeChannelId]) {
+    const c = savedChannels[activeChannelId];
+    if (Date.now() < c.expiresAt) {
+      accessToken = c.token;
+      log(`Restored ${c.title}. Syncing...`);
+      syncChannel();
+    } else {
+      log(`${c.title} session expired. Tap "+ Add Channel" to reconnect.`);
+    }
   }
 };
+
+function switchChannel(id) {
+  if (!id || !savedChannels[id]) return;
+  activeChannelId = id;
+  saveStore();
+  const c = savedChannels[id];
+  if (Date.now() >= c.expiresAt) {
+    accessToken = null;
+    log(`${c.title} session expired (1hr limit). Tap "+ Add Channel" to reconnect.`);
+    document.getElementById("chStats").textContent = "Session expired — tap + Add Channel.";
+    return;
+  }
+  accessToken = c.token;
+  log(`Switched to ${c.title}. Syncing...`);
+  syncChannel();
+}
 
 function connectChannel() {
   log("Opening Google Sign-In...");
@@ -226,9 +292,13 @@ function setFilter(f, btn) {
 async function apiGet(url) {
   const res = await fetch(url, { headers: { Authorization: "Bearer " + accessToken } });
   if (res.status === 401) {
-    sessionStorage.removeItem("yt_access_token");
+    if (activeChannelId && savedChannels[activeChannelId]) {
+      savedChannels[activeChannelId].expiresAt = 0;
+      saveStore();
+      renderChannelDropdown();
+    }
     accessToken = null;
-    throw new Error("Session expired. Tap Connect Channel again.");
+    throw new Error("Session expired. Tap + Add Channel.");
   }
   if (!res.ok) throw new Error(await res.text());
   return res.json();
@@ -268,7 +338,6 @@ async function syncChannel() {
     const chData = await apiGet("https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&mine=true");
     if (!chData.items || !chData.items.length) { log("No YouTube channel found on this account."); return; }
     const ch = chData.items[0];
-    document.getElementById("chName").textContent = ch.snippet.title;
     document.getElementById("chStats").textContent =
       `${Number(ch.statistics.subscriberCount).toLocaleString()} subs • ${Number(ch.statistics.viewCount).toLocaleString()} views • ${ch.statistics.videoCount} videos`;
 
@@ -297,7 +366,7 @@ async function syncChannel() {
 
     const nextSlot = getNextFreeSlot();
     document.getElementById("nextSlotBadge").textContent = nextSlot ? `Next Slot: ${nextSlot.label}` : "Next Slot: --";
-    log(`Synced ${ytVideos.length} videos. Next free slot: ${nextSlot ? nextSlot.label : "none"}`);
+    log(`Synced ${ytVideos.length} videos. Next slot: ${nextSlot ? nextSlot.label : "none"}`);
     renderYtVideos();
   } catch (e) {
     log("Sync Error: " + e.message);
@@ -384,134 +453,4 @@ function applySeoPack() {
     let matched = 0;
     pendingVideos.forEach((pv, idx) => {
       const m = parsed.find(x => x.filename && x.filename.toLowerCase() === pv.filename.toLowerCase())
-             || (parsed.length === pendingVideos.length ? parsed[idx] : null);
-      if (m) {
-        if (m.title) pv.title = m.title;
-        if (m.description) pv.description = m.description;
-        if (Array.isArray(m.tags)) pv.tags = m.tags;
-        if (m.pinned_comment) pv.pinned_comment = m.pinned_comment;
-        matched++;
-      }
-    });
-    log(`Applied SEO Pack to ${matched}/${pendingVideos.length} video(s).`);
-    renderPending();
-  } catch (e) {
-    log("JSON Error: " + e.message);
-    alert("Invalid JSON! Make sure you copied the full JSON block.");
-  }
-}
-
-function renderPending() {
-  const box = document.getElementById("pendingList");
-  if (!pendingVideos.length) { box.innerHTML = ""; return; }
-  box.innerHTML = pendingVideos.map((v, i) => `
-    <div class="video-card" id="card_${v.uid}">
-      <div class="v-top">
-        ${v.thumbUrl ? `<img class="v-thumb" src="${v.thumbUrl}" />` : `<div class="v-thumb"></div>`}
-        <div class="v-info">
-          <div class="v-title">${escapeHtml(v.title)}</div>
-          <div><span class="badge b-pend">PENDING</span><span style="font-size:11px;color:var(--muted);">${escapeHtml(v.filename)}</span></div>
-          <div class="v-meta">Tags: ${v.tags.length} • Thumb: ${v.thumbBlob ? "Last Frame Ready ✅" : "Extracting..."}</div>
-        </div>
-      </div>
-      <div class="progress-wrap" id="progWrap_${v.uid}"><div class="progress-bar" id="progBar_${v.uid}"></div></div>
-      <div class="row">
-        <button class="btn btn-green btn-sm" onclick="uploadSingle(${i}, true)">⚡ Auto-Schedule</button>
-        <button class="btn btn-dark btn-sm" onclick="uploadSingle(${i}, false)">Upload Unlisted</button>
-        ${v.pinned_comment ? `<button class="btn btn-dark btn-sm" onclick="copyText(${i})">Copy Comment</button>` : ""}
-      </div>
-    </div>
-  `).join("");
-}
-
-function copyText(i) {
-  navigator.clipboard.writeText(pendingVideos[i].pinned_comment);
-  log("Pinned comment copied!");
-}
-
-async function uploadSingle(idx, autoSchedule) {
-  if (!accessToken) { connectChannel(); return; }
-  const item = pendingVideos[idx];
-  const slot = autoSchedule ? getNextFreeSlot() : null;
-  if (autoSchedule && !slot) { log("Sync channel first before Auto-Schedule!"); return; }
-
-  const pWrap = document.getElementById("progWrap_" + item.uid);
-  const pBar = document.getElementById("progBar_" + item.uid);
-  pWrap.style.display = "block";
-
-  try {
-    log(`Uploading ${item.filename}${slot ? " -> " + slot.label : " (Unlisted)"}...`);
-    const meta = {
-      snippet: { title: item.title.slice(0, 100), description: item.description, tags: item.tags, categoryId: "22" },
-      status: autoSchedule
-        ? { privacyStatus: "private", publishAt: slot.isoUtc, selfDeclaredMadeForKids: false }
-        : { privacyStatus: "unlisted", selfDeclaredMadeForKids: false }
-    };
-    const initRes = await fetch("[https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status](https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status)", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + accessToken,
-        "Content-Type": "application/json; charset=UTF-8",
-        "X-Upload-Content-Length": item.file.size,
-        "X-Upload-Content-Type": item.file.type || "video/mp4"
-      },
-      body: JSON.stringify(meta)
-    });
-    if (!initRes.ok) throw new Error(await initRes.text());
-    const uploadUrl = initRes.headers.get("Location");
-
-    const videoData = await new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open("PUT", uploadUrl, true);
-      xhr.upload.onprogress = e => { if (e.lengthComputable) pBar.style.width = Math.round((e.loaded / e.total) * 100) + "%"; };
-      xhr.onload = () => (xhr.status >= 200 && xhr.status < 300) ? resolve(JSON.parse(xhr.responseText)) : reject(new Error(xhr.responseText));
-      xhr.onerror = () => reject(new Error("Network error during upload"));
-      xhr.send(item.file);
-    });
-
-    log(`Uploaded! Video ID: ${videoData.id}`);
-    if (item.thumbBlob && document.getElementById("autoThumbChk").checked) {
-      const tRes = await fetch(`[https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=$](https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=$){videoData.id}`, {
-        method: "POST",
-        headers: { Authorization: "Bearer " + accessToken, "Content-Type": "image/jpeg" },
-        body: item.thumbBlob
-      });
-      if (tRes.ok) log("Custom last-frame thumbnail applied ✅");
-      else log("Thumbnail skipped (verify channel phone number if needed).");
-    }
-    pendingVideos.splice(idx, 1);
-    renderPending();
-    await syncChannel();
-  } catch (e) {
-    log("Upload Error: " + e.message);
-  }
-}
-
-async function checkTrend() {
-  if (!accessToken) { connectChannel(); return; }
-  const q = document.getElementById("trendQuery").value.trim();
-  if (!q) return;
-  const out = document.getElementById("trendResult");
-  out.textContent = "Checking YouTube India (last 15 days)...";
-  try {
-    const after = new Date(Date.now() - 15 * 86400000).toISOString();
-    const sData = await apiGet(`[https://www.googleapis.com/youtube/v3/search?part=id&type=video&regionCode=IN&order=viewCount&publishedAfter=$](https://www.googleapis.com/youtube/v3/search?part=id&type=video&regionCode=IN&order=viewCount&publishedAfter=$){encodeURIComponent(after)}&maxResults=10&q=${encodeURIComponent(q + " shorts")}`);
-    const ids = (sData.items || []).map(i => i.id.videoId).filter(Boolean);
-    if (!ids.length) { out.innerHTML = `<div class="trend-score">15 / 100</div>Low recent 15-day Shorts volume.`; return; }
-    const vData = await apiGet(`[https://www.googleapis.com/youtube/v3/videos?part=statistics&id=$](https://www.googleapis.com/youtube/v3/videos?part=statistics&id=$){ids.join(",")}`);
-    const views = (vData.items || []).map(v => Number(v.statistics.viewCount || 0));
-    const maxV = Math.max(...views, 0);
-    const avgV = views.reduce((a, b) => a + b, 0) / views.length;
-    const score = Math.min(100, Math.round(Math.log10(Math.max(10, avgV)) * 14 + (maxV > 100000 ? 15 : 0)));
-    out.innerHTML = `<div class="trend-score">${score} / 100</div>Top 15-day India Short: ${maxV.toLocaleString()} views • Avg: ${Math.round(avgV).toLocaleString()} views`;
-  } catch (e) {
-    out.textContent = "Trend Error: " + e.message;
-  }
-}
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
-}
-</script>
-</body>
-</html>
+             || (parsed.length === pendingVideos.length ? parsed[idx
