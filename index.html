@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
 <meta name="theme-color" content="#0f0f0f" />
-<title>YT Studio Mobile v6</title>
+<title>YT Studio Mobile v7</title>
 <style>
 :root{--bg:#0f0f0f;--card:#181818;--c2:#212121;--bd:#2e2e2e;--tx:#f1f1f1;--mu:#aaa;--bl:#3ea6ff;--rd:#f03;--gn:#2ba640;--am:#f59e0b}
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
@@ -36,7 +36,7 @@ select{font-weight:600}textarea{min-height:85px;font-family:monospace;font-size:
 </head>
 <body>
 <header>
-  <div class="brand"><span class="badge-yt">▶</span> Studio <span class="ver">v6</span></div>
+  <div class="brand"><span class="badge-yt">▶</span> Studio <span class="ver">v7</span></div>
   <div class="row">
     <button class="btn btn-bl" onclick="connectChannel()">+ Add Channel</button>
     <button class="btn btn-dk" onclick="syncChannel()">Sync YT</button>
@@ -82,13 +82,13 @@ select{font-weight:600}textarea{min-height:85px;font-family:monospace;font-size:
       <div id="trendResult" style="margin-top:10px;font-size:13px;color:var(--mu)"></div>
     </div>
   </div>
-  <div class="box"><div class="log" id="logBox">Ready (v6). Tap "+ Add Channel" to start.</div></div>
+  <div class="box"><div class="log" id="logBox">Ready (v7). Tap "+ Add Channel" to start.</div></div>
 </div>
 <script>
-const H="https:"+"//";
-const CID="1038495306188-vrgd5ndrsjockcqqj9qi77c06phh4mn8.apps.googleusercontent.com";
-const RED=H+"sarsvatigamezone-cpu.github.io/yt-studio-mobile/";
-const SCP=[H+"www.googleapis.com/auth/youtube.upload",H+"www.googleapis.com/auth/youtube",H+"www.googleapis.com/auth/youtube.readonly"].join(" ");
+const H="https:"+"//",W="www."+"googleapis"+".com",A="accounts."+"google"+".com";
+const CID="1038495306188-vrgd5ndrsjockcqqj9qi77c06phh4mn8.apps."+"googleusercontent"+".com";
+const RED=H+"sarsvatigamezone-cpu."+"github"+".io/yt-studio-mobile/";
+const SCP=[H+W+"/auth/youtube.upload",H+W+"/auth/youtube",H+W+"/auth/youtube.readonly"].join(" ");
 const SLOTS=[8,14,20];
 let chs={},act="",tok=null,ytV=[],pend=[],flt="ALL";
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
@@ -102,13 +102,13 @@ window.onload=async()=>{
   if(location.hash.includes("access_token=")){
     const p=new URLSearchParams(location.hash.slice(1)),tk=p.get("access_token"),ex=Number(p.get("expires_in")||3600);
     history.replaceState(null,"",location.pathname);
-    if(tk){tok=tk;try{const d=await api(H+"www.googleapis.com/youtube/v3/channels?part=snippet&mine=true");if(d.items&&d.items.length){const c=d.items[0];chs[c.id]={id:c.id,t:c.snippet.title,tk,e:Date.now()+Math.max(60,ex-60)*1000};act=c.id;save();renderDD();log("Connected: "+c.snippet.title);await syncChannel();return}}catch(e){log("Auth Err: "+e.message)}}
+    if(tk){tok=tk;try{const d=await api(H+W+"/youtube/v3/channels?part=snippet&mine=true");if(d.items&&d.items.length){const c=d.items[0];chs[c.id]={id:c.id,t:c.snippet.title,tk,e:Date.now()+Math.max(60,ex-60)*1000};act=c.id;save();renderDD();log("Connected: "+c.snippet.title);await syncChannel();return}}catch(e){log("Auth Err: "+e.message)}}
   }
   renderDD();
   if(act&&chs[act]&&Date.now()<chs[act].e){tok=chs[act].tk;log("Restored "+chs[act].t);syncChannel()}
 };
 function switchChannel(id){if(!chs[id])return;act=id;save();if(Date.now()>=chs[id].e){tok=null;log(chs[id].t+" expired. Tap + Add Channel.");return}tok=chs[id].tk;syncChannel()}
-function connectChannel(){location.href=H+"accounts.google.com/o/oauth2/v2/auth?client_id="+encodeURIComponent(CID)+"&redirect_uri="+encodeURIComponent(RED)+"&response_type=token&scope="+encodeURIComponent(SCP)+"&prompt=select_account&include_granted_scopes=true"}
+function connectChannel(){location.href=H+A+"/o/oauth2/v2/auth?client_id="+encodeURIComponent(CID)+"&redirect_uri="+encodeURIComponent(RED)+"&response_type=token&scope="+encodeURIComponent(SCP)+"&prompt=select_account&include_granted_scopes=true"}
 function setSec(n,b){["upload","videos","trend"].forEach(s=>document.getElementById("sec-"+s).classList.add("hidden"));document.getElementById("sec-"+n).classList.remove("hidden");b.parentElement.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));b.classList.add("active")}
 function setF(f,b){flt=f;b.parentElement.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));b.classList.add("active");renderYT()}
 async function api(u){const r=await fetch(u,{headers:{Authorization:"Bearer "+tok}});if(r.status===401){if(chs[act]){chs[act].e=0;save();renderDD()}tok=null;throw new Error("Expired. Tap + Add Channel.")}if(!r.ok)throw new Error(await r.text());return r.json()}
@@ -120,12 +120,12 @@ function nextSlot(){
 async function syncChannel(){
   if(!tok){connectChannel();return}
   try{
-    const cD=await api(H+"www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&mine=true");
+    const cD=await api(H+W+"/youtube/v3/channels?part=snippet,statistics,contentDetails&mine=true");
     const c=cD.items[0];document.getElementById("chStats").textContent=`${Number(c.statistics.subscriberCount).toLocaleString()} subs • ${Number(c.statistics.viewCount).toLocaleString()} views • ${c.statistics.videoCount} vids`;
-    const pD=await api(`${H}www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=${c.contentDetails.relatedPlaylists.uploads}`);
+    const pD=await api(`${H}${W}/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=${c.contentDetails.relatedPlaylists.uploads}`);
     const ids=(pD.items||[]).map(i=>i.contentDetails.videoId);
     if(!ids.length){ytV=[];renderYT();return}
-    const vD=await api(`${H}www.googleapis.com/youtube/v3/videos?part=snippet,status,statistics&id=${ids.join(",")}`);
+    const vD=await api(`${H}${W}/youtube/v3/videos?part=snippet,status,statistics&id=${ids.join(",")}`);
     ytV=(vD.items||[]).map(v=>{const s=v.status.privacyStatus,p=v.status.publishAt||"";return{id:v.id,t:v.snippet.title,th:(v.snippet.thumbnails.medium||v.snippet.thumbnails.default||{}).url||"",st:(s==="private"&&p)?"SCHEDULED":s.toUpperCase(),pAt:p,pub:v.snippet.publishedAt,vw:Number(v.statistics.viewCount||0),lk:Number(v.statistics.likeCount||0)}});
     const ns=nextSlot();document.getElementById("nextSlotBadge").textContent=ns?"Next Slot: "+ns.l:"Next Slot: --";log(`Synced ${ytV.length} vids. Next: ${ns?ns.l:"--"}`);renderYT()
   }catch(e){log("Sync Err: "+e.message)}
@@ -177,7 +177,7 @@ async function up(i,sch){
   try{
     log(`Uploading ${it.fn}${sl?" -> "+sl.l:""}...`);
     const meta=JSON.stringify({snippet:{title:it.t.slice(0,100),description:it.d,tags:it.tg,categoryId:"22"},status:sch?{privacyStatus:"private",publishAt:sl.u,selfDeclaredMadeForKids:false}:{privacyStatus:"unlisted",selfDeclaredMadeForKids:false}});
-    const loc=await initResumable(H+"[www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status](https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status)",meta,it.f);
+    const loc=await initResumable(H+W+"/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",meta,it.f);
     const vd=await new Promise((res,rej)=>{
       const x2=new XMLHttpRequest();
       x2.open("PUT",loc,true);
@@ -188,7 +188,7 @@ async function up(i,sch){
       x2.send(it.f);
     });
     log("Uploaded ID: "+vd.id);
-    if(it.tb&&document.getElementById("autoThumbChk").checked){const tr=await fetch(`${H}[www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=$](https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=$){vd.id}`,{method:"POST",headers:{Authorization:"Bearer "+tok,"Content-Type":"image/jpeg"},body:it.tb});log(tr.ok?"Thumb applied ✅":"Thumb skipped")}
+    if(it.tb&&document.getElementById("autoThumbChk").checked){const tr=await fetch(`${H}${W}/upload/youtube/v3/thumbnails/set?videoId=${vd.id}`,{method:"POST",headers:{Authorization:"Bearer "+tok,"Content-Type":"image/jpeg"},body:it.tb});log(tr.ok?"Thumb applied ✅":"Thumb skipped")}
     pend.splice(i,1);renderPend();await syncChannel()
   }catch(e){log("Upload Err: "+e.message)}
 }
@@ -196,9 +196,9 @@ async function checkTrend(){
   if(!tok){connectChannel();return}
   const q=document.getElementById("trendQuery").value.trim(),o=document.getElementById("trendResult");if(!q)return;o.textContent="Checking...";
   try{
-    const af=new Date(Date.now()-15*86400000).toISOString(),sD=await api(`${H}[www.googleapis.com/youtube/v3/search?part=id&type=video&regionCode=IN&order=viewCount&publishedAfter=$](https://www.googleapis.com/youtube/v3/search?part=id&type=video&regionCode=IN&order=viewCount&publishedAfter=$){encodeURIComponent(af)}&maxResults=10&q=${encodeURIComponent(q+" shorts")}`);
+    const af=new Date(Date.now()-15*86400000).toISOString(),sD=await api(`${H}${W}/youtube/v3/search?part=id&type=video&regionCode=IN&order=viewCount&publishedAfter=${encodeURIComponent(af)}&maxResults=10&q=${encodeURIComponent(q+" shorts")}`);
     const ids=(sD.items||[]).map(i=>i.id.videoId).filter(Boolean);if(!ids.length){o.innerHTML='<b style="font-size:18px;color:var(--bl)">15 / 100</b><br>Low recent volume.';return}
-    const vD=await api(`${H}[www.googleapis.com/youtube/v3/videos?part=statistics&id=$](https://www.googleapis.com/youtube/v3/videos?part=statistics&id=$){ids.join(",")}`),vw=(vD.items||[]).map(v=>Number(v.statistics.viewCount||0)),mx=Math.max(...vw,0),av=vw.reduce((a,b)=>a+b,0)/vw.length;
+    const vD=await api(`${H}${W}/youtube/v3/videos?part=statistics&id=${ids.join(",")}`),vw=(vD.items||[]).map(v=>Number(v.statistics.viewCount||0)),mx=Math.max(...vw,0),av=vw.reduce((a,b)=>a+b,0)/vw.length;
     o.innerHTML=`<b style="font-size:20px;color:var(--bl)">${Math.min(100,Math.round(Math.log10(Math.max(10,av))*14+(mx>100000?15:0)))} / 100</b><br>Top: ${mx.toLocaleString()} views • Avg: ${Math.round(av).toLocaleString()} views`
   }catch(e){o.textContent="Err: "+e.message}
 }
