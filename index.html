@@ -86,9 +86,9 @@ select{font-weight:600}textarea{min-height:85px;font-family:monospace;font-size:
 <script>
 const CID="1038495306188-vrgd5ndrsjockcqqj9qi77c06phh4mn8.apps.googleusercontent.com",RED="https://sarsvatigamezone-cpu.github.io/yt-studio-mobile/",SCP="https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.readonly",SLOTS=[8,14,20];
 let chs={},act="",tok=null,ytV=[],pend=[],flt="ALL";
-const log=m=>{const b=document.getElementById("logBox");b.innerHTML+=`<div>[${new Date().toTimeString().slice(0,8)}] ${m}</div>`;b.scrollTop=b.scrollHeight};
-window.onerror=(m,s,l)=>log("Err L"+l+": "+m);
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const log=m=>{const b=document.getElementById("logBox"),d=document.createElement("div");d.textContent=`[${new Date().toTimeString().slice(0,8)}] ${m}`;b.appendChild(d);b.scrollTop=b.scrollHeight};
+window.onerror=(m,s,l)=>log("Err L"+l+": "+m);
 const save=()=>{localStorage.setItem("yt_chs",JSON.stringify(chs));localStorage.setItem("yt_act",act)};
 const renderDD=()=>{const s=document.getElementById("channelSelect"),ids=Object.keys(chs);s.innerHTML=ids.length?ids.map(i=>`<option value="${i}" ${i===act?"selected":""}>${esc(chs[i].t)}${Date.now()>=chs[i].e?" (Expired)":""}</option>`).join(""):'<option value="">-- No Channel Connected --</option>'};
 window.onload=async()=>{
@@ -153,9 +153,9 @@ async function up(i,sch){
   document.getElementById("pw_"+it.uid).style.display="block";
   try{
     log(`Uploading ${it.fn}${sl?" -> "+sl.l:""}...`);
-    const ir=await fetch("[https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status](https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status)",{method:"POST",headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json; charset=UTF-8","X-Upload-Content-Length":it.f.size,"X-Upload-Content-Type":it.f.type||"video/mp4"},body:JSON.stringify({snippet:{title:it.t.slice(0,100),description:it.d,tags:it.tg,categoryId:"22"},status:sch?{privacyStatus:"private",publishAt:sl.u,selfDeclaredMadeForKids:false}:{privacyStatus:"unlisted",selfDeclaredMadeForKids:false}})});
-    if(!ir.ok)throw new Error(await ir.text());
-    const vd=await new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open("PUT",ir.headers.get("Location"),true);x.upload.onprogress=e=>{if(e.lengthComputable)document.getElementById("pb_"+it.uid).style.width=Math.round(e.loaded/e.total*100)+"%"};x.onload=()=>x.status<300?res(JSON.parse(x.responseText)):rej(new Error(x.responseText));x.onerror=()=>rej(new Error("Upload failed"));x.send(it.f)});
+    const bnd="yt_bnd_"+Date.now(),meta=JSON.stringify({snippet:{title:it.t.slice(0,100),description:it.d,tags:it.tg,categoryId:"22"},status:sch?{privacyStatus:"private",publishAt:sl.u,selfDeclaredMadeForKids:false}:{privacyStatus:"unlisted",selfDeclaredMadeForKids:false}});
+    const p1=`--${bnd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${bnd}\r\nContent-Type: ${it.f.type||"video/mp4"}\r\n\r\n`,p2=`\r\n--${bnd}--`,blob=new Blob([p1,it.f,p2]);
+    const vd=await new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open("POST","[https://www.googleapis.com/upload/youtube/v3/videos?uploadType=multipart&part=snippet,status](https://www.googleapis.com/upload/youtube/v3/videos?uploadType=multipart&part=snippet,status)",true);x.setRequestHeader("Authorization","Bearer "+tok);x.setRequestHeader("Content-Type","multipart/related; boundary="+bnd);x.upload.onprogress=e=>{if(e.lengthComputable)document.getElementById("pb_"+it.uid).style.width=Math.round(e.loaded/e.total*100)+"%"};x.onload=()=>x.status<300?res(JSON.parse(x.responseText)):rej(new Error(x.responseText));x.onerror=()=>rej(new Error("Upload failed"));x.send(blob)});
     log("Uploaded ID: "+vd.id);
     if(it.tb&&document.getElementById("autoThumbChk").checked){const tr=await fetch(`[https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=$](https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=$){vd.id}`,{method:"POST",headers:{Authorization:"Bearer "+tok,"Content-Type":"image/jpeg"},body:it.tb});log(tr.ok?"Thumb applied ✅":"Thumb skipped")}
     pend.splice(i,1);renderPend();await syncChannel()
